@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Satset — Adm Pembelajaran &amp; RPM</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Konfigurasi Tailwind untuk font, dark mode, dan animasi halus -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          keyframes: {
+            popIn: {
+              '0%': { opacity: '0', transform: 'scale(0.95) translateY(-4px)' },
+              '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+            },
+            toastUp: {
+              '0%': { opacity: '0', transform: 'translate(-50%, 16px) scale(0.96)' },
+              '100%': { opacity: '1', transform: 'translate(-50%, 0) scale(1)' },
+            },
+            softPulse: {
+              '0%, 100%': { opacity: '0.75', transform: 'scale(1)' },
+              '50%': { opacity: '1', transform: 'scale(1.18)' },
+            },
+          },
+          animation: {
+            'pop-in': 'popIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'toast-up': 'toastUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'soft-pulse': 'softPulse 2.8s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="min-h-screen overflow-x-hidden bg-slate-50 font-sans text-slate-900 antialiased transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
+
+  <!-- Dekorasi Latar Gradien Halus (Non-Interaktif) -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+    <div class="absolute -top-40 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/15"></div>
+    <div class="absolute top-1/3 -right-32 h-[320px] w-[320px] rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-500/10"></div>
+    <div class="absolute bottom-0 -left-24 h-[280px] w-[280px] rounded-full bg-sky-400/10 blur-3xl dark:bg-sky-500/10"></div>
+  </div>
+
+  <!-- Navbar / Header Atas -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl transition-colors duration-300 dark:border-slate-800/80 dark:bg-slate-950/80">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <!-- Identitas Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-emerald-500 text-white shadow-md shadow-indigo-500/20">
+          <!-- Ikon Petir / Satset -->
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white sm:text-lg">Satset</span>
+            <span class="hidden rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200/80 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700/80 sm:inline-flex">
+              Adm &amp; RPM
+            </span>
+          </div>
+          <p class="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            Administrasi pembelajaran dalam genggaman.
+          </p>
+        </div>
+      </div>
+
+      <!-- Kontrol Kanan: Jam Real-Time & Tombol Tema -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Indikator Jam Digital -->
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-300" title="Waktu lokal saat ini">
+          <span class="h-2 w-2 rounded-full bg-emerald-500 animate-soft-pulse" aria-hidden="true"></span>
+          <span id="liveClock" class="tabular-nums font-semibold tracking-tight">--:--:--</span>
+          <span id="liveTz" class="hidden text-[10px] font-semibold uppercase tracking-wide text-slate-400 sm:inline">WIB</span>
+        </div>
+
+        <!-- Tombol Toggle Mode Terang / Gelap -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 shadow-sm transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+          aria-label="Ubah tema terang atau gelap"
+          title="Ubah tema (Pintasan: T)"
+        >
+          <!-- Ikon Matahari (Tampil saat mode gelap) -->
+          <svg id="sunIcon" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <!-- Ikon Bulan (Tampil saat mode terang) -->
+          <svg id="moonIcon" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+
+    <!-- Bagian Sapaan & Ringkasan -->
+    <section class="mb-8 flex flex-col justify-between gap-4 sm:mb-10 sm:flex-row sm:items-end">
+      <div class="max-w-2xl">
+        <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-indigo-200/70 bg-indigo-50/80 px-3 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-500/25 dark:bg-indigo-500/10 dark:text-indigo-300">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+            <line x1="16" x2="16" y1="2" y2="6" />
+            <line x1="8" x2="8" y1="2" y2="6" />
+            <line x1="3" x2="21" y1="10" y2="10" />
+          </svg>
+          <span id="liveDate">Memuat tanggal...</span>
+        </div>
+
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+          <span id="greetingText">Selamat Datang</span>, <span class="bg-gradient-to-r from-indigo-600 to-emerald-500 bg-clip-text text-transparent dark:from-indigo-400 dark:to-emerald-400">Satset Adm &amp; RPM</span>
+        </h1>
+        <p class="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+          Akses cepat satu pintu untuk mengelola <strong>Administrasi Pembelajaran</strong> di Eduadmin dan merancang <strong>Rencana Pembelajaran Mendalam</strong> di RPM Studio.
+        </p>
+      </div>
+
+      <!-- Ringkasan Statistik Ringkas -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-2.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-xs font-bold text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">2</span>
+          <div class="leading-tight">
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Aplikasi Inti</p>
+            <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">Siap Pakai</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid Kartu Aplikasi Utama -->
+    <section aria-label="Daftar Aplikasi Utama" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+      <!-- ===================================== -->
+      <!-- KARTU 1: EDUADMIN (Administrasi)      -->
+      <!-- ===================================== -->
+      <article class="group relative flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white/95 p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-300/80 hover:shadow-xl hover:shadow-indigo-500/10 dark:border-slate-800 dark:bg-slate-900/90 dark:hover:border-indigo-500/40 sm:p-7">
+
+        <!-- Header Kartu -->
+        <div>
+          <div class="relative flex items-start justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <!-- Ikon Aplikasi Eduadmin -->
+              <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/25 transition-transform duration-300 group-hover:scale-105">
+                <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+                  <path d="m9 13 2 2 4-4" />
+                </svg>
+              </div>
+              <div>
+                <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-700 ring-1 ring-inset ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20">
+                  Administrasi
+                </span>
+                <div class="mt-1 flex items-center gap-2">
+                  <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                    Eduadmin
+                  </h2>
+                  <kbd class="hidden rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 sm:inline-flex" title="Tekan tombol 1 untuk membuka">1</kbd>
+                </div>
+              </div>
+            </div>
+
+            <!-- TITIK KECIL PETUNJUK LOGIN (Area sentuh luas, tampilan visual tetap titik kecil elegan) -->
+            <div class="relative flex items-center">
+              <button
+                id="eduadminHintBtn"
+                type="button"
+                class="group/dot relative -m-2 flex items-center justify-center rounded-full p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                aria-label="Titik petunjuk akses login Eduadmin"
+                aria-expanded="false"
+                aria-controls="eduadminHintPopover"
+                title="Petunjuk akses"
+              >
+                <!-- Efek cincin halus di sekitar titik kecil -->
+                <span class="absolute h-5 w-5 rounded-full bg-indigo-500/15 opacity-70 transition-all duration-300 group-hover/dot:scale-125 group-hover/dot:bg-indigo-500/25 dark:bg-indigo-400/20"></span>
+                <!-- Titik kecil inti -->
+                <span class="relative h-2.5 w-2.5 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50 transition-transform duration-200 group-hover/dot:scale-125 dark:bg-indigo-400"></span>
+              </button>
+
+              <!-- Popover Petunjuk Kredensial Eduadmin -->
+              <div
+                id="eduadminHintPopover"
+                role="dialog"
+                aria-label="Petunjuk akun Eduadmin"
+                class="hidden absolute right-0 top-9 z-40 w-[268px] origin-top-right rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/15 ring-1 ring-black/5 animate-pop-in dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/50 sm:w-[288px]"
+              >
+                <div class="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                  <div class="flex items-center gap-2">
+                    <span class="h-2 w-2 rounded-full bg-indigo-500 dark:bg-indigo-400" aria-hidden="true"></span>
+                    <span class="text-xs font-bold tracking-tight text-slate-800 dark:text-slate-100">Petunjuk Login Eduadmin</span>
+                  </div>
+                  <button
+                    id="closeHintBtn"
+                    type="button"
+                    class="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    aria-label="Tutup petunjuk"
+                  >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Baris Username -->
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 dark:border-slate-700/80 dark:bg-slate-800/70">
+                    <div class="min-w-0">
+                      <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">Username</p>
+                      <p class="select-all truncate font-mono text-sm font-bold text-slate-900 dark:text-white">Eduadmin</p>
+                    </div>
+                    <button
+                      type="button"
+                      data-copy="Eduadmin"
+                      data-copy-label="Username Eduadmin"
+                      class="copy-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-sm ring-1 ring-slate-200 transition hover:bg-indigo-50 hover:text-indigo-600 hover:ring-indigo-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
+                      title="Salin Username"
+                      aria-label="Salin Username Eduadmin"
+                    >
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <!-- Baris Password -->
+                  <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 dark:border-slate-700/80 dark:bg-slate-800/70">
+                    <div class="min-w-0">
+                      <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">Password</p>
+                      <p id="hintPasswordValue" class="select-all truncate font-mono text-sm font-bold text-slate-900 dark:text-white">Masuk123</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        id="togglePasswordVisBtn"
+                        type="button"
+                        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100 hover:text-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
+                        title="Sembunyikan atau tampilkan password"
+                        aria-label="Sembunyikan atau tampilkan password"
+                      >
+                        <svg id="eyeIcon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        data-copy="Masuk123"
+                        data-copy-label="Password"
+                        class="copy-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-sm ring-1 ring-slate-200 transition hover:bg-indigo-50 hover:text-indigo-600 hover:ring-indigo-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
+                        title="Salin Password"
+                        aria-label="Salin Password"
+                      >
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="mt-2.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                  Klik ikon salin untuk menyalin cepat sebelum masuk ke aplikasi.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deskripsi -->
+          <p class="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            Pusat pengelolaan administrasi pembelajaran guru: perangkat ajar, dokumen kelas, pencatatan kegiatan, dan arsip digital yang tertata rapi.
+          </p>
+
+          <!-- Tag Fitur -->
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">Perangkat Ajar</span>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">Adm Kelas</span>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">Arsip Terpadu</span>
+          </div>
+
+          <!-- Chip Tautan -->
+          <button
+            type="button"
+            data-copy="https://firdauszayy.github.io/Eduadmin/"
+            data-copy-label="Tautan Eduadmin"
+            class="copy-btn mt-4 flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3.5 py-2 text-left transition hover:border-indigo-300 hover:bg-indigo-50/40 dark:border-slate-700/80 dark:bg-slate-800/40 dark:hover:border-indigo-500/40"
+            title="Klik untuk menyalin alamat Eduadmin"
+          >
+            <span class="truncate font-mono text-xs text-slate-500 dark:text-slate-400">firdauszayy.github.io/Eduadmin/</span>
+            <span class="shrink-0 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Salin</span>
+          </button>
+        </div>
+
+        <!-- Baris Aksi -->
+        <div class="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-5 dark:border-slate-800">
+          <a
+            href="https://firdauszayy.github.io/Eduadmin/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-blue-500 hover:shadow-lg hover:shadow-indigo-500/30 active:scale-[0.98]"
+          >
+            <span>Buka Eduadmin</span>
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" x2="21" y1="14" y2="3" />
+            </svg>
+          </a>
+          <button
+            type="button"
+            data-preview-url="https://firdauszayy.github.io/Eduadmin/"
+            data-preview-title="Eduadmin — Administrasi Pembelajaran"
+            class="preview-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:bg-slate-800"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="14" x="3" y="5" rx="2" />
+              <path d="M3 9h18" />
+            </svg>
+            <span>Pratinjau</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- ===================================== -->
+      <!-- KARTU 2: RPM STUDIO (Perencanaan)     -->
+      <!-- ===================================== -->
+      <article class="group relative flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white/95 p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-300/80 hover:shadow-xl hover:shadow-emerald-500/10 dark:border-slate-800 dark:bg-slate-900/90 dark:hover:border-emerald-500/40 sm:p-7">
+
+        <!-- Header Kartu -->
+        <div>
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <!-- Ikon Aplikasi RPM Studio -->
+              <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25 transition-transform duration-300 group-hover:scale-105">
+                <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <path d="m10 14.5 1.5 1.5 3-3.5" />
+                </svg>
+              </div>
+              <div>
+                <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20">
+                  Perencanaan RPM
+                </span>
+                <div class="mt-1 flex items-center gap-2">
+                  <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                    RPM Studio
+                  </h2>
+                  <kbd class="hidden rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 sm:inline-flex" title="Tekan tombol 2 untuk membuka">2</kbd>
+                </div>
+              </div>
+            </div>
+
+            <!-- Status Aktif -->
+            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+              Aktif
+            </span>
+          </div>
+
+          <!-- Deskripsi -->
+          <p class="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            Studio praktis untuk menyusun Rencana Pembelajaran Mendalam (RPM) secara cepat, terstruktur, rapi, dan siap digunakan maupun dicetak.
+          </p>
+
+          <!-- Tag Fitur -->
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">Susun Cepat</span>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">Terstruktur</span>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">Siap Cetak</span>
+          </div>
+
+          <!-- Chip Tautan -->
+          <button
+            type="button"
+            data-copy="https://firdauszayy.github.io/RPMStudio/"
+            data-copy-label="Tautan RPM Studio"
+            class="copy-btn mt-4 flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3.5 py-2 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700/80 dark:bg-slate-800/40 dark:hover:border-emerald-500/40"
+            title="Klik untuk menyalin alamat RPM Studio"
+          >
+            <span class="truncate font-mono text-xs text-slate-500 dark:text-slate-400">firdauszayy.github.io/RPMStudio/</span>
+            <span class="shrink-0 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Salin</span>
+          </button>
+        </div>
+
+        <!-- Baris Aksi -->
+        <div class="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-5 dark:border-slate-800">
+          <a
+            href="https://firdauszayy.github.io/RPMStudio/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-500/20 transition hover:from-emerald-500 hover:to-teal-500 hover:shadow-lg hover:shadow-emerald-500/30 active:scale-[0.98]"
+          >
+            <span>Buka RPM Studio</span>
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" x2="21" y1="14" y2="3" />
+            </svg>
+          </a>
+          <button
+            type="button"
+            data-preview-url="https://firdauszayy.github.io/RPMStudio/"
+            data-preview-title="RPM Studio — Rencana Pembelajaran Mendalam"
+            class="preview-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-700 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-500/40 dark:hover:bg-slate-800"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="14" x="3" y="5" rx="2" />
+              <path d="M3 9h18" />
+            </svg>
+            <span>Pratinjau</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-10 flex flex-col items-center justify-center gap-2.5 border-t border-slate-200/70 pt-6 text-center text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+      <p>
+        &copy; <span id="currentYear">2026</span> <strong>Satset Adm Pembelajaran &amp; RPM</strong> — Administrasi pembelajaran dalam genggaman.
+      </p>
+      <p class="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-3.5 py-1 text-[11px] text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
+        <span>Pengembang:</span>
+        <span class="font-semibold text-slate-800 dark:text-slate-200">Zayyinul Firdaus, S.Pd.,M.Pd.</span>
+      </p>
+    </footer>
+  </main>
+
+  <!-- Modal Pratinjau Aplikasi (Embedded Preview) -->
+  <div
+    id="previewModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="previewModalTitle"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+  >
+    <div class="flex h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+      <!-- Bar Judul Modal -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:px-5">
+        <div class="min-w-0">
+          <h4 id="previewModalTitle" class="truncate text-sm font-bold text-slate-900 dark:text-white">Pratinjau Aplikasi</h4>
+          <p id="previewModalUrl" class="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">https://...</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="reloadPreviewBtn"
+            type="button"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            title="Muat ulang pratinjau"
+            aria-label="Muat ulang pratinjau"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+          </button>
+          <a
+            id="openExternalFromModal"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-500"
+          >
+            <span>Tab Baru</span>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" x2="21" y1="14" y2="3" />
+            </svg>
+          </a>
+          <button
+            id="closePreviewModalBtn"
+            type="button"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-rose-500/20 dark:hover:text-rose-300"
+            title="Tutup (Esc)"
+            aria-label="Tutup pratinjau"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Info Bantuan Frame -->
+      <div class="border-b border-amber-200/70 bg-amber-50/80 px-4 py-1.5 text-[11px] font-medium text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300 sm:px-5">
+        Jika halaman tidak tampil penuh atau butuh akses login lebih nyaman, silakan klik tombol <strong>Tab Baru</strong> di kanan atas.
+      </div>
+
+      <!-- Area Iframe -->
+      <div class="relative flex-1 bg-slate-100 dark:bg-slate-950">
+        <div id="iframeLoader" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+          <div class="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600 dark:border-slate-700 dark:border-t-indigo-400"></div>
+          <p class="text-xs font-medium">Memuat aplikasi...</p>
+        </div>
+        <iframe
+          id="previewIframe"
+          title="Pratinjau Aplikasi Eksternal"
+          class="relative z-10 h-full w-full border-0 bg-white"
+          loading="lazy"
+          sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-downloads allow-modals"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Mengambang -->
+  <div
+    id="toastContainer"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-slate-700/60 bg-slate-900/95 px-4 py-3 text-sm font-medium text-white shadow-2xl shadow-slate-950/40 backdrop-blur-md animate-toast-up dark:border-slate-600/60 dark:bg-slate-800/95"
+  >
+    <span id="toastIcon" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    </span>
+    <span id="toastMessage" class="whitespace-nowrap text-xs sm:text-sm">Berhasil!</span>
+    <button
+      id="toastUndoBtn"
+      type="button"
+      class="hidden rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-white/25"
+    >
+      Urungkan
+    </button>
+  </div>
+
+  <!-- Skrip Interaktivitas Utama -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // KONSTANTA & KUNCI PENYIMPANAN LOKAL
+      // ============================================================
+      const STORAGE_KEYS = {
+        theme: 'satset_dashboard_theme',
+      };
+
+      const APP_URLS = {
+        eduadmin: 'https://firdauszayy.github.io/Eduadmin/',
+        rpmStudio: 'https://firdauszayy.github.io/RPMStudio/',
+      };
+
+      // State sementara untuk fitur Undo dan manajemen Toast
+      let toastTimer = null;
+      let undoCallback = null;
+      let isPasswordMasked = false;
+
+      // ============================================================
+      // UTILITAS AMAN: LOCAL STORAGE & CLIPBOARD
+      // ============================================================
+      function safeGetStorage(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw !== null ? raw : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (err) {
+          // Abaikan jika penyimpanan diblokir pada mode privat / iframe
+        }
+      }
+
+      /**
+       * Menyalin teks ke clipboard menggunakan execCommand('copy')
+       * agar kompatibel penuh di dalam iframe maupun browser mobile.
+       */
+      function copyTextToClipboard(text, label) {
+        try {
+          const tempInput = document.createElement('textarea');
+          tempInput.value = text;
+          tempInput.setAttribute('readonly', '');
+          tempInput.style.position = 'fixed';
+          tempInput.style.left = '-9999px';
+          tempInput.style.top = '0';
+          tempInput.style.opacity = '0';
+          document.body.appendChild(tempInput);
+
+          tempInput.focus();
+          tempInput.select();
+          tempInput.setSelectionRange(0, text.length);
+
+          const copied = document.execCommand('copy');
+          document.body.removeChild(tempInput);
+
+          if (copied) {
+            showToast(`${label} berhasil disalin`);
+          } else {
+            showToast(`Gagal menyalin ${label}`, 'info');
+          }
+          return copied;
+        } catch (err) {
+          showToast(`Tidak dapat menyalin otomatis`, 'info');
+          return false;
+        }
+      }
+
+      // ============================================================
+      // SISTEM TOAST NOTIFIKASI (TANPA ALERT / CONFIRM)
+      // ============================================================
+      function showToast(message, type = 'success', onUndo = null) {
+        const container = document.getElementById('toastContainer');
+        const messageEl = document.getElementById('toastMessage');
+        const iconEl = document.getElementById('toastIcon');
+        const undoBtn = document.getElementById('toastUndoBtn');
+
+        if (!container || !messageEl || !iconEl || !undoBtn) return;
+
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+
+        messageEl.textContent = message;
+        undoCallback = typeof onUndo === 'function' ? onUndo : null;
+
+        if (undoCallback) {
+          undoBtn.classList.remove('hidden');
+        } else {
+          undoBtn.classList.add('hidden');
+        }
+
+        // Atur gaya warna ikon sesuai tipe pesan
+        if (type === 'info') {
+          iconEl.className = 'flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-300';
+          iconEl.innerHTML = '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>';
+        } else {
+          iconEl.className = 'flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400';
+          iconEl.innerHTML = '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+        }
+
+        // Reset animasi agar terasa responsif saat dipicu berulang
+        container.classList.add('hidden');
+        void container.offsetWidth;
+        container.classList.remove('hidden');
+
+        toastTimer = setTimeout(() => {
+          container.classList.add('hidden');
+          undoCallback = null;
+        }, undoCallback ? 5000 : 2800);
+      }
+
+      // ============================================================
+      // MANAJEMEN TEMA (TERANG / GELAP)
+      // ============================================================
+      function applyTheme(isDark) {
+        const htmlEl = document.documentElement;
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+
+        if (isDark) {
+          htmlEl.classList.add('dark');
+          if (sunIcon) sunIcon.classList.remove('hidden');
+          if (moonIcon) moonIcon.classList.add('hidden');
+        } else {
+          htmlEl.classList.remove('dark');
+          if (sunIcon) sunIcon.classList.add('hidden');
+          if (moonIcon) moonIcon.classList.remove('hidden');
+        }
+      }
+
+      function initTheme() {
+        const savedTheme = safeGetStorage(STORAGE_KEYS.theme, '');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          applyTheme(savedTheme === 'dark');
+        } else {
+          const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          applyTheme(prefersDark);
+        }
+      }
+
+      function toggleTheme() {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        applyTheme(nextDark);
+        safeSetStorage(STORAGE_KEYS.theme, nextDark ? 'dark' : 'light');
+        showToast(nextDark ? 'Mode gelap aktif' : 'Mode terang aktif', 'info');
+      }
+
+      // ============================================================
+      // JAM, TANGGAL, DAN SAPAAN OTOMATIS (BAHASA INDONESIA)
+      // ============================================================
+      function updateDateTime() {
+        const now = new Date();
+        const clockEl = document.getElementById('liveClock');
+        const dateEl = document.getElementById('liveDate');
+        const greetingEl = document.getElementById('greetingText');
+        const yearEl = document.getElementById('currentYear');
+
+        if (clockEl) {
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          const ss = String(now.getSeconds()).padStart(2, '0');
+          clockEl.textContent = `${hh}:${mm}:${ss}`;
+        }
+
+        if (dateEl) {
+          try {
+            const formatter = new Intl.DateTimeFormat('id-ID', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            });
+            dateEl.textContent = formatter.format(now);
+          } catch (err) {
+            dateEl.textContent = now.toLocaleDateString();
+          }
+        }
+
+        if (greetingEl) {
+          const hour = now.getHours();
+          let greeting = 'Selamat Malam';
+          if (hour >= 4 && hour < 11) {
+            greeting = 'Selamat Pagi';
+          } else if (hour >= 11 && hour < 15) {
+            greeting = 'Selamat Siang';
+          } else if (hour >= 15 && hour < 18) {
+            greeting = 'Selamat Sore';
+          }
+          greetingEl.textContent = greeting;
+        }
+
+        if (yearEl) {
+          yearEl.textContent = String(now.getFullYear());
+        }
+      }
+
+      // ============================================================
+      // POPOVER TITIK KECIL PETUNJUK EDUADMIN
+      // ============================================================
+      function initEduadminHint() {
+        const hintBtn = document.getElementById('eduadminHintBtn');
+        const popover = document.getElementById('eduadminHintPopover');
+        const closeBtn = document.getElementById('closeHintBtn');
+        const togglePassBtn = document.getElementById('togglePasswordVisBtn');
+        const passValueEl = document.getElementById('hintPasswordValue');
+        const eyeIcon = document.getElementById('eyeIcon');
+
+        if (!hintBtn || !popover) return;
+
+        function setPopoverOpen(isOpen) {
+          popover.classList.toggle('hidden', !isOpen);
+          hintBtn.setAttribute('aria-expanded', String(isOpen));
+        }
+
+        hintBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = popover.classList.contains('hidden');
+          setPopoverOpen(willOpen);
+        });
+
+        if (closeBtn) {
+          closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPopoverOpen(false);
+          });
+        }
+
+        // Toggle sembunyikan/tampilkan teks password saat berbagi layar
+        if (togglePassBtn && passValueEl && eyeIcon) {
+          togglePassBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            isPasswordMasked = !isPasswordMasked;
+            if (isPasswordMasked) {
+              passValueEl.textContent = '••••••••';
+              eyeIcon.innerHTML = '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>';
+            } else {
+              passValueEl.textContent = 'Masuk123';
+              eyeIcon.innerHTML = '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+            }
+          });
+        }
+
+        // Tutup otomatis jika pengguna mengklik di luar popover
+        document.addEventListener('click', (e) => {
+          if (!popover.classList.contains('hidden')) {
+            if (!popover.contains(e.target) && !hintBtn.contains(e.target)) {
+              setPopoverOpen(false);
+            }
+          }
+        });
+      }
+
+      // ============================================================
+      // MODAL PRATINJAU APLIKASI (IFRAME)
+      // ============================================================
+      function initPreviewModal() {
+        const modal = document.getElementById('previewModal');
+        const titleEl = document.getElementById('previewModalTitle');
+        const urlEl = document.getElementById('previewModalUrl');
+        const iframe = document.getElementById('previewIframe');
+        const loader = document.getElementById('iframeLoader');
+        const openExtLink = document.getElementById('openExternalFromModal');
+        const reloadBtn = document.getElementById('reloadPreviewBtn');
+        const closeBtn = document.getElementById('closePreviewModalBtn');
+
+        if (!modal || !iframe) return;
+
+        let activeUrl = '';
+
+        function openPreview(url, title) {
+          activeUrl = url;
+          if (titleEl) titleEl.textContent = title;
+          if (urlEl) urlEl.textContent = url;
+          if (openExtLink) openExtLink.href = url;
+          if (loader) loader.classList.remove('hidden');
+
+          iframe.src = url;
+          modal.classList.remove('hidden');
+          document.body.classList.add('overflow-hidden');
+        }
+
+        function closePreview() {
+          modal.classList.add('hidden');
+          document.body.classList.remove('overflow-hidden');
+          iframe.src = 'about:blank';
+          activeUrl = '';
+        }
+
+        iframe.addEventListener('load', () => {
+          if (loader && activeUrl) {
+            loader.classList.add('hidden');
+          }
+        });
+
+        document.querySelectorAll('.preview-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const url = btn.getAttribute('data-preview-url');
+            const title = btn.getAttribute('data-preview-title') || 'Pratinjau Aplikasi';
+            if (url) openPreview(url, title);
+          });
+        });
+
+        if (reloadBtn) {
+          reloadBtn.addEventListener('click', () => {
+            if (!activeUrl) return;
+            if (loader) loader.classList.remove('hidden');
+            iframe.src = activeUrl;
+          });
+        }
+
+        if (closeBtn) {
+          closeBtn.addEventListener('click', closePreview);
+        }
+
+        // Klik backdrop luar menutup modal
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            closePreview();
+          }
+        });
+
+        // Simpan fungsi tutup global untuk shortcut Escape
+        window.__closeSatsetPreview = closePreview;
+      }
+
+      // ============================================================
+      // TOMBOL SALIN UNIVERSAL & PINTASAN KEYBOARD
+      // ============================================================
+      function initGlobalActions() {
+        // Semua tombol berkelas .copy-btn
+        document.querySelectorAll('.copy-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const textToCopy = btn.getAttribute('data-copy');
+            const label = btn.getAttribute('data-copy-label') || 'Teks';
+            if (textToCopy) {
+              copyTextToClipboard(textToCopy, label);
+            }
+          });
+        });
+
+        // Tombol Undo di dalam Toast
+        const toastUndoBtn = document.getElementById('toastUndoBtn');
+        if (toastUndoBtn) {
+          toastUndoBtn.addEventListener('click', () => {
+            if (typeof undoCallback === 'function') {
+              undoCallback();
+              undoCallback = null;
+              document.getElementById('toastContainer').classList.add('hidden');
+            }
+          });
+        }
+
+        // Tombol Tema
+        const themeBtn = document.getElementById('themeToggleBtn');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', toggleTheme);
+        }
+
+        // Pintasan Keyboard (nonaktif saat fokus di kolom ketik)
+        document.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          const isTyping = tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable);
+
+          if (e.key === 'Escape') {
+            const modal = document.getElementById('previewModal');
+            if (modal && !modal.classList.contains('hidden') && typeof window.__closeSatsetPreview === 'function') {
+              window.__closeSatsetPreview();
+            }
+            const popover = document.getElementById('eduadminHintPopover');
+            const hintBtn = document.getElementById('eduadminHintBtn');
+            if (popover && !popover.classList.contains('hidden')) {
+              popover.classList.add('hidden');
+              if (hintBtn) hintBtn.setAttribute('aria-expanded', 'false');
+            }
+            return;
+          }
+
+          if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+
+          if (e.key === '1') {
+            window.open(APP_URLS.eduadmin, '_blank', 'noopener,noreferrer');
+          } else if (e.key === '2') {
+            window.open(APP_URLS.rpmStudio, '_blank', 'noopener,noreferrer');
+          } else if (e.key.toLowerCase() === 't') {
+            toggleTheme();
+          }
+        });
+      }
+
+      // ============================================================
+      // INISIALISASI SAAT HALAMAN SELESAI DIMUAT
+      // ============================================================
+      document.addEventListener('DOMContentLoaded', () => {
+        initTheme();
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+        initEduadminHint();
+        initPreviewModal();
+        initGlobalActions();
+      });
+    })();
+  </script>
+</body>
+</html>
